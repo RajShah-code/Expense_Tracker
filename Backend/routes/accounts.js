@@ -2,6 +2,7 @@ const express = require('express');
 const Account = require('../models/accounts');
 const Expense = require('../models/expense');
 const Income = require('../models/income');
+const Goal = require('../models/goals');
 const User = require('../models/user');
 const { ensureAuthenticated } = require('../middleware/auth');
 
@@ -96,9 +97,24 @@ router.delete('/:id', async (req, res) => {
             return res.status(403).json({ message: 'This account cannot be deleted.' });
         }
 
-        // Remove all transactions associated with this account
-        await Expense.deleteMany({ user: req.user._id, account: account._id });
-        await Income.deleteMany({ user: req.user._id, account: account._id });
+        // Handle cascading deletes for expenses
+        const expenses = await Expense.find({ user: req.user._id, account: account._id });
+        for (const exp of expenses) {
+            // Revert goal contributions
+            if (exp.goalId) {
+                await Goal.findByIdAndUpdate(exp.goalId, { $inc: { currentAmount: -exp.amount } });
+            }
+            // Pull from user references
+            await User.findByIdAndUpdate(req.user._id, { $pull: { expenses: exp._id } });
+            await exp.deleteOne();
+        }
+
+        // Handle cascading deletes for incomes
+        const incomes = await Income.find({ user: req.user._id, account: account._id });
+        for (const inc of incomes) {
+            await User.findByIdAndUpdate(req.user._id, { $pull: { income: inc._id } });
+            await inc.deleteOne();
+        }
 
         // Remove reference from user
         await User.findByIdAndUpdate(req.user._id, { $pull: { accounts: account._id } });

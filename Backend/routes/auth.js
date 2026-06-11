@@ -39,6 +39,9 @@ router.post('/signup', async (req, res) => {
             });
         });
     } catch (err) {
+        if (err.name === 'MongoServerError' && err.code === 11000 && err.message.includes('email_1')) {
+            return res.status(409).json({ message: 'Email is already registered.' });
+        }
         return res.status(409).json({ message: err.message });
     }
 });

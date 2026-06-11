@@ -1,5 +1,6 @@
 const express = require('express');
 const Goal = require('../models/goals');
+const Expense = require('../models/expense');
 const User = require('../models/user');
 const { ensureAuthenticated } = require('../middleware/auth');
 
@@ -84,6 +85,9 @@ router.delete('/:id', async (req, res) => {
         if (!goal) {
             return res.status(404).json({ message: 'Goal not found.' });
         }
+
+        // Nullify goalId in associated expenses
+        await Expense.updateMany({ user: req.user._id, goalId: goal._id }, { $set: { goalId: null } });
 
         // Remove reference from user
         await User.findByIdAndUpdate(req.user._id, { $pull: { goals: goal._id } });
