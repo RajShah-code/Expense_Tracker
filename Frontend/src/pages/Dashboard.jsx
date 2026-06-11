@@ -39,7 +39,7 @@ function PanelHeader({ label, linkTo, linkLabel = 'Manage' }) {
  * Dashboard Page - Executive overview.
  */
 export default function Dashboard() {
-  const { transactions, accounts, goals } = useContext(ExpenseContext);
+  const { transactions, accounts, goals, dataLoading } = useContext(ExpenseContext);
 
   const metrics = useMemo(() => {
     const totalAssets = accounts
@@ -112,6 +112,37 @@ export default function Dashboard() {
     indigo:  { bg: 'rgba(99,102,241,0.08)', border: 'rgba(99,102,241,0.20)', text: '#4f46e5' },
     slate:   { bg: 'rgba(100,116,139,0.06)', border: 'rgba(100,116,139,0.15)', text: '#475569' },
   };
+
+  if (dataLoading) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '60vh',
+          gap: 16,
+          fontFamily: 'var(--font-sans)',
+        }}
+      >
+        <div
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: '50%',
+            border: '3px solid var(--surface-border)',
+            borderTopColor: '#6c7aff',
+            animation: 'spin 0.8s linear infinite',
+          }}
+        />
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)' }}>
+          Loading dashboard data…
+        </span>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-fade-in-up">

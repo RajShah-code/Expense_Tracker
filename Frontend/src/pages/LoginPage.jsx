@@ -105,7 +105,7 @@ export default function LoginPage() {
   const { theme, toggleTheme } = useTheme();
   const { login, user } = useAuth();
 
-  const [form, setForm] = useState({ username: '', password: '' });
+  const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -131,7 +131,11 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = {};
-    if (!form.username.trim()) errs.username = 'Username is required';
+    if (!form.email.trim()) {
+      errs.email = 'Email address is required';
+    } else if (!/\S+@\S+\.\S+/.test(form.email)) {
+      errs.email = 'Invalid email address';
+    }
     if (!form.password) errs.password = 'Password is required';
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
@@ -139,7 +143,7 @@ export default function LoginPage() {
     setIsSubmitting(true);
     setServerError('');
     try {
-      await login(form.username.trim(), form.password);
+      await login(form.email.trim().toLowerCase(), form.password);
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setServerError(err.message || 'Login failed. Please try again.');
@@ -225,18 +229,18 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
 
-            <FormField id="username" label="Username" error={errors.username}>
+            <FormField id="email" label="Email address" error={errors.email}>
               <input
-                id="username"
-                type="text"
-                placeholder="your_username"
-                value={form.username}
-                onChange={handleChange('username')}
-                autoComplete="username"
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                value={form.email}
+                onChange={handleChange('email')}
+                autoComplete="email"
                 disabled={isSubmitting}
-                style={inputStyle(!!errors.username)}
+                style={inputStyle(!!errors.email)}
                 onFocus={e => { e.target.style.borderColor = '#6c7aff'; e.target.style.boxShadow = '0 0 0 3px rgba(108,122,255,0.12)'; }}
-                onBlur={e => { e.target.style.borderColor = errors.username ? 'var(--color-error, #f87171)' : 'var(--surface-border)'; e.target.style.boxShadow = 'none'; }}
+                onBlur={e => { e.target.style.borderColor = errors.email ? 'var(--color-error, #f87171)' : 'var(--surface-border)'; e.target.style.boxShadow = 'none'; }}
               />
             </FormField>
 

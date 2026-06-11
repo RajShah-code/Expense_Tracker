@@ -3,7 +3,7 @@ const express = require('express');
 const Income = require('../models/income');
 const Account = require('../models/accounts');
 
-const isLoggedIn = require('./middleware/isLoggedIn');
+const isLoggedIn = require('../middleware/isLoggedIn');
 
 const router = express.Router();
 
@@ -92,6 +92,63 @@ router.delete('/:id', isLoggedIn, async (req, res) => {
         res.json({
             success: true,
         });
+    } catch (err) {
+        res.status(500).json({
+            message: err.message,
+        });
+    }
+});
+
+/*
+|--------------------------------------------------------------------------
+| Update Income
+|--------------------------------------------------------------------------
+*/
+
+router.put('/:id', isLoggedIn, async (req, res) => {
+    try {
+        const oldIncome = await Income.findOne({
+            _id: req.params.id,
+            user: req.user._id,
+        });
+
+        if (!oldIncome) {
+            return res.status(404).json({
+                message: 'Income not found',
+            });
+        }
+
+        const newIncome = await Income.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                user: req.user._id,
+            },
+            req.body,
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        // Adjust Account balance
+        const oldAccount = oldIncome.account.toString();
+        const newAccount = (req.body.account || oldIncome.account).toString();
+
+        if (oldAccount === newAccount) {
+            const diff = newIncome.amount - oldIncome.amount;
+            await Account.findByIdAndUpdate(oldAccount, {
+                $inc: { balance: diff },
+            });
+        } else {
+            await Account.findByIdAndUpdate(oldAccount, {
+                $inc: { balance: -oldIncome.amount },
+            });
+            await Account.findByIdAndUpdate(newAccount, {
+                $inc: { balance: newIncome.amount },
+            });
+        }
+
+        res.json(newIncome);
     } catch (err) {
         res.status(500).json({
             message: err.message,

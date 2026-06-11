@@ -175,6 +175,12 @@ export const ExpenseProvider = ({ children }) => {
     const addTransaction = useCallback(async (transaction) => {
         const { type = 'expense', title, amount, category, accountId, date, notes, goalId } = transaction;
 
+        const resolvedAccountId = accountId || (accounts.length > 0 ? accounts[0].id : null);
+        if (!resolvedAccountId) {
+            addToast('Please create an account first.', 'error');
+            return { error: 'NO_ACCOUNT' };
+        }
+
         // ── Client-side budget guard (expense only) ────────────────────────
         if (type === 'expense' && !goalId && budgetCap > 0) {
             const now = new Date();
@@ -194,7 +200,7 @@ export const ExpenseProvider = ({ children }) => {
         }
 
         try {
-            const payload = { title, amount: Number(amount), category, accountId, date, notes, goalId, type };
+            const payload = { title, amount: Number(amount), category, account: resolvedAccountId, date, notes, goalId, type };
 
             let newRecord;
             if (type === 'income') {
@@ -203,7 +209,7 @@ export const ExpenseProvider = ({ children }) => {
                 setIncomes(prev => [newRecord, ...prev]);
                 // Optimistically update account balance
                 setAccounts(prev => prev.map(a =>
-                    a.id === accountId ? { ...a, balance: Number(a.balance) + Number(amount) } : a
+                    a.id === resolvedAccountId ? { ...a, balance: Number(a.balance) + Number(amount) } : a
                 ));
                 addToast(`Income of ₹${Number(amount).toLocaleString('en-IN')} added`, 'success');
             } else {
@@ -212,7 +218,7 @@ export const ExpenseProvider = ({ children }) => {
                 setExpenses(prev => [newRecord, ...prev]);
                 // Optimistically update account balance
                 setAccounts(prev => prev.map(a =>
-                    a.id === accountId ? { ...a, balance: Number(a.balance) - Number(amount) } : a
+                    a.id === resolvedAccountId ? { ...a, balance: Number(a.balance) - Number(amount) } : a
                 ));
                 // Update goal if this is a contribution
                 if (goalId) {
@@ -230,7 +236,7 @@ export const ExpenseProvider = ({ children }) => {
             addToast(err.message || 'Failed to add transaction.', 'error');
             return { error: err.message };
         }
-    }, [expenses, budgetCap, addToast]);
+    }, [expenses, budgetCap, addToast, accounts]);
 
     /**
      * Deletes a transaction (expense or income).
@@ -274,12 +280,18 @@ export const ExpenseProvider = ({ children }) => {
         if (!tx) return;
 
         try {
+            const payload = { ...updatedFields };
+            if (payload.accountId) {
+                payload.account = payload.accountId;
+                delete payload.accountId;
+            }
+
             if (tx.type === 'income') {
-                const updated = await apiUpdateIncome(id, updatedFields);
+                const updated = await apiUpdateIncome(id, payload);
                 const normalised = normaliseIncome(updated);
                 setIncomes(prev => prev.map(t => t.id === id ? normalised : t));
             } else {
-                const updated = await apiUpdateExpense(id, updatedFields);
+                const updated = await apiUpdateExpense(id, payload);
                 const normalised = normaliseExpense(updated);
                 setExpenses(prev => prev.map(t => t.id === id ? normalised : t));
             }

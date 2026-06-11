@@ -23,7 +23,7 @@ const priorityStyles = {
  * Goals - Savings Goals tracker with contributions and forecasts.
  */
 export default function Goals() {
-  const { transactions, accounts, goals, addGoal, deleteGoal, contributeToGoal } = useContext(ExpenseContext);
+  const { transactions, accounts, goals, addGoal, deleteGoal, contributeToGoal, dataLoading } = useContext(ExpenseContext);
 
   const [newGoal, setNewGoal] = useState({ name: '', targetAmount: '', targetDate: '', priority: 'medium' });
   const [contrib, setContrib] = useState({ goalId: '', accountId: '', amount: '' });
@@ -43,6 +43,37 @@ export default function Goals() {
     });
     return inc - exp;
   }, [transactions]);
+
+  if (dataLoading) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '60vh',
+          gap: 16,
+          fontFamily: 'var(--font-sans)',
+        }}
+      >
+        <div
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: '50%',
+            border: '3px solid var(--surface-border)',
+            borderTopColor: '#6c7aff',
+            animation: 'spin 0.8s linear infinite',
+          }}
+        />
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)' }}>
+          Loading goals data…
+        </span>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
 
   const handleGoalSubmit = (e) => {
     e.preventDefault();

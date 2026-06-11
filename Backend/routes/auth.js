@@ -1,6 +1,7 @@
 const express = require('express');
 const passport = require('passport');
 const User = require('../models/user');
+const Account = require('../models/accounts');
 
 const router = express.Router();
 
@@ -31,6 +32,18 @@ router.post('/register', async (req, res) => {
             user,
             password
         );
+
+        // Automatically create a default, undeletable Cash account for the new user
+        await Account.create({
+            user: registeredUser._id,
+            name: 'Cash',
+            type: 'Cash',
+            balance: 0,
+            color: 'emerald',
+            icon: 'FiPocket',
+            isDeletable: false,
+            pinned: true,
+        });
 
         req.login(registeredUser, (err) => {
             if (err) {

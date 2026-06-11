@@ -1,6 +1,6 @@
 const express = require('express');
 const Account = require('../models/accounts');
-const isLoggedIn = require('./middleware/isLoggedIn');
+const isLoggedIn = require('../middleware/isLoggedIn');
 
 const router = express.Router();
 
@@ -88,6 +88,63 @@ router.delete('/:id', isLoggedIn, async (req, res) => {
 
         res.json({
             success: true,
+        });
+    } catch (err) {
+        res.status(500).json({
+            message: err.message,
+        });
+    }
+});
+
+/*
+|--------------------------------------------------------------------------
+| Transfer Funds
+|--------------------------------------------------------------------------
+*/
+
+router.post('/transfer', isLoggedIn, async (req, res) => {
+    try {
+        const { fromAccountId, toAccountId, amount } = req.body;
+        const amt = Number(amount);
+
+        if (isNaN(amt) || amt <= 0) {
+            return res.status(400).json({
+                message: 'Invalid transfer amount',
+            });
+        }
+
+        const fromAccount = await Account.findOne({
+            _id: fromAccountId,
+            user: req.user._id,
+        });
+        const toAccount = await Account.findOne({
+            _id: toAccountId,
+            user: req.user._id,
+        });
+
+        if (!fromAccount || !toAccount) {
+            return res.status(404).json({
+                message: 'One or both accounts not found',
+            });
+        }
+
+        if (fromAccount.balance < amt) {
+            return res.status(400).json({
+                message: 'Insufficient balance in source account',
+            });
+        }
+
+        // Deduct from source and add to destination
+        fromAccount.balance -= amt;
+        toAccount.balance += amt;
+
+        await fromAccount.save();
+        await toAccount.save();
+
+        res.json({
+            success: true,
+            fromAccount,
+            toAccount,
         });
     } catch (err) {
         res.status(500).json({

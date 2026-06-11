@@ -99,6 +99,19 @@ app.use('/api/income', incomeRoutes);
 app.use('/api/accounts', accountRoutes);
 app.use('/api/goals', goalRoutes);
 
+// Serve static assets in production
+if (process.env.NODE_ENV === 'production') {
+    const path = require('path');
+    app.use(express.static(path.join(__dirname, '../Frontend/dist')));
+
+    app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api')) {
+            return next();
+        }
+        res.sendFile(path.join(__dirname, '../Frontend/dist/index.html'));
+    });
+}
+
 app.use((req, res) => {
     res.status(404).json({
         message: `${req.method} ${req.path} not found`,

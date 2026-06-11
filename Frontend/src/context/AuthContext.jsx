@@ -19,11 +19,11 @@ export function AuthProvider({ children }) {
     }, []);
 
     /**
-     * Logs in with username + password.
+     * Logs in with email + password.
      * Returns the user object on success, throws on failure.
      */
-    const login = useCallback(async (username, password) => {
-        const { user: loggedInUser } = await apiLogin(username, password);
+    const login = useCallback(async (email, password) => {
+        const { user: loggedInUser } = await apiLogin(email, password);
         setUser(loggedInUser);
         return loggedInUser;
     }, []);
@@ -32,8 +32,8 @@ export function AuthProvider({ children }) {
      * Registers a new user (auto-logs in on success).
      * Returns the user object on success, throws on failure.
      */
-    const signup = useCallback(async (username, email, password) => {
-        const { user: createdUser } = await apiSignup(username, email, password);
+    const signup = useCallback(async (email, password) => {
+        const { user: createdUser } = await apiSignup(email, password);
         setUser(createdUser);
         return createdUser;
     }, []);

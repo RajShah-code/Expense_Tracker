@@ -4,7 +4,9 @@
  * credentials: 'include' ensures session cookies are sent on every request.
  */
 
-const BASE = '/api';
+const BASE =
+    import.meta.env.VITE_API_URL ||
+    'http://localhost:5000/api';
 
 // ─── Core fetch wrapper ────────────────────────────────────────────────────
 async function apiFetch(path, options = {}) {
@@ -30,11 +32,11 @@ async function apiFetch(path, options = {}) {
 }
 
 // ─── AUTH ──────────────────────────────────────────────────────────────────
-export const apiSignup = (username, email, password) =>
-    apiFetch('/auth/signup', { method: 'POST', body: { username, email, password } });
+export const apiSignup = (email, password) =>
+    apiFetch('/auth/register', { method: 'POST', body: { email, password } });
 
-export const apiLogin = (username, password) =>
-    apiFetch('/auth/login', { method: 'POST', body: { username, password } });
+export const apiLogin = (email, password) =>
+    apiFetch('/auth/login', { method: 'POST', body: { email, password } });
 
 export const apiLogout = () =>
     apiFetch('/auth/logout', { method: 'POST' });

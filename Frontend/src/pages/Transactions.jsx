@@ -53,7 +53,7 @@ const selectCls = 'field-select py-[9px]';
  * FIX 3: Reads ?search= URL param on mount to pre-fill search from global topbar.
  */
 export default function Transactions() {
-  const { transactions, accounts, deleteTransaction } = useContext(ExpenseContext);
+  const { transactions, accounts, deleteTransaction, dataLoading } = useContext(ExpenseContext);
   const [searchParams] = useSearchParams();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -112,6 +112,37 @@ export default function Transactions() {
     });
     return result;
   }, [transactions, localFilters, localSort]);
+
+  if (dataLoading) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '60vh',
+          gap: 16,
+          fontFamily: 'var(--font-sans)',
+        }}
+      >
+        <div
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: '50%',
+            border: '3px solid var(--surface-border)',
+            borderTopColor: '#6c7aff',
+            animation: 'spin 0.8s linear infinite',
+          }}
+        />
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)' }}>
+          Loading ledger data…
+        </span>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5 animate-fade-in-up">

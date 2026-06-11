@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const passportLocalMongoose = require('passport-local-mongoose');
+const passportLocalMongoose = require('passport-local-mongoose').default;
 
 const userSchema = new mongoose.Schema({
     email: {
@@ -43,7 +43,5 @@ const userSchema = new mongoose.Schema({
 userSchema.plugin(passportLocalMongoose, {
     usernameField: 'email',
 });
-
-userSchema.index({ email: 1 });
 
 module.exports = mongoose.model('User', userSchema);

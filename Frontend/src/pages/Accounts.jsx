@@ -43,7 +43,7 @@ const ICON_MAP = {
  * Accounts - Account Management Module.
  */
 export default function Accounts() {
-  const { accounts, addAccount, updateAccount, deleteAccount, transferFunds } = useContext(ExpenseContext);
+  const { accounts, addAccount, updateAccount, deleteAccount, transferFunds, dataLoading } = useContext(ExpenseContext);
 
   const [newAccount, setNewAccount] = useState({
     name: '', type: ACCOUNT_TYPES[0], balance: '', color: 'emerald', icon: 'FiPocket',
@@ -56,6 +56,37 @@ export default function Accounts() {
   const totalAssets = useMemo(() => {
     return accounts.filter((a) => !a.hidden).reduce((sum, a) => sum + Number(a.balance), 0);
   }, [accounts]);
+
+  if (dataLoading) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '60vh',
+          gap: 16,
+          fontFamily: 'var(--font-sans)',
+        }}
+      >
+        <div
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: '50%',
+            border: '3px solid var(--surface-border)',
+            borderTopColor: '#6c7aff',
+            animation: 'spin 0.8s linear infinite',
+          }}
+        />
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)' }}>
+          Loading accounts data…
+        </span>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
 
   const handleAccountSubmit = (e) => {
     e.preventDefault();

@@ -94,7 +94,7 @@ export default function SignupPage() {
   const { theme, toggleTheme } = useTheme();
   const { signup, user } = useAuth();
 
-  const [form, setForm] = useState({ username: '', email: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -120,8 +120,6 @@ export default function SignupPage() {
 
   const validate = () => {
     const errs = {};
-    if (!form.username.trim()) errs.username = 'Username is required';
-    else if (form.username.trim().length < 3) errs.username = 'At least 3 characters';
     if (!form.email.trim()) errs.email = 'Email is required';
     else if (!/\S+@\S+\.\S+/.test(form.email)) errs.email = 'Invalid email address';
     if (!form.password) errs.password = 'Password is required';
@@ -140,7 +138,7 @@ export default function SignupPage() {
     setIsSubmitting(true);
     setServerError('');
     try {
-      await signup(form.username.trim(), form.email.trim().toLowerCase(), form.password);
+      await signup(form.email.trim().toLowerCase(), form.password);
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setServerError(err.message || 'Signup failed. Please try again.');
@@ -221,16 +219,7 @@ export default function SignupPage() {
 
           <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-            <FormField id="username" label="Username" error={errors.username}>
-              <input
-                id="username" type="text" placeholder="e.g. raj_shah"
-                value={form.username} onChange={handleChange('username')}
-                autoComplete="username" disabled={isSubmitting}
-                style={inputStyle(!!errors.username)}
-                onFocus={e => { e.target.style.borderColor = '#6c7aff'; e.target.style.boxShadow = '0 0 0 3px rgba(108,122,255,0.12)'; }}
-                onBlur={e => { e.target.style.borderColor = errors.username ? 'var(--color-error, #f87171)' : 'var(--surface-border)'; e.target.style.boxShadow = 'none'; }}
-              />
-            </FormField>
+
 
             <FormField id="email" label="Email address" error={errors.email}>
               <input
