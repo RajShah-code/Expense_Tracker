@@ -5,32 +5,42 @@ const goalSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
         required: true,
+        index: true,
     },
+
     name: {
         type: String,
         required: true,
         trim: true,
+        maxlength: 100,
     },
+
     targetAmount: {
         type: Number,
         required: true,
-        min: 0,
+        min: 1,
     },
+
     currentAmount: {
         type: Number,
         default: 0,
         min: 0,
     },
+
     targetDate: {
         type: Date,
         required: true,
     },
+
     priority: {
         type: String,
-        required: true,
         enum: ['low', 'medium', 'high'],
         default: 'medium',
     },
-}, { timestamps: true });
+}, {
+    timestamps: true,
+});
+
+goalSchema.index({ user: 1 });
 
 module.exports = mongoose.model('Goal', goalSchema);
