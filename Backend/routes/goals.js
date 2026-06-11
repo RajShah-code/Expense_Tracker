@@ -1,98 +1,99 @@
 const express = require('express');
+
 const Goal = require('../models/goals');
-const User = require('../models/user');
-const { ensureAuthenticated } = require('../middleware/auth');
+const isLoggedIn = require('./middleware/isLoggedIn');
 
 const router = express.Router();
 
-// All routes require authentication
-router.use(ensureAuthenticated);
+/*
+|--------------------------------------------------------------------------
+| Get Goals
+|--------------------------------------------------------------------------
+*/
 
-// ─── GET ALL GOALS ────────────────────────────────────────────────────────────
-// GET /api/goals
-router.get('/', async (req, res) => {
+router.get('/', isLoggedIn, async (req, res) => {
     try {
-        const goals = await Goal.find({ user: req.user._id }).lean();
-        return res.status(200).json(goals);
-    } catch (err) {
-        console.error('GET /goals error:', err);
-        return res.status(500).json({ message: 'Failed to fetch goals.' });
-    }
-});
-
-// ─── CREATE GOAL ──────────────────────────────────────────────────────────────
-// POST /api/goals
-router.post('/', async (req, res) => {
-    try {
-        const { name, targetAmount, currentAmount, targetDate, priority } = req.body;
-
-        if (!name || !targetAmount || !targetDate) {
-            return res.status(400).json({ message: 'name, targetAmount, and targetDate are required.' });
-        }
-
-        const goal = new Goal({
+        const goals = await Goal.find({
             user: req.user._id,
-            name: name.trim(),
-            targetAmount: Number(targetAmount),
-            currentAmount: Number(currentAmount) || 0,
-            targetDate: new Date(targetDate),
-            priority: priority || 'medium',
         });
 
-        await goal.save();
-
-        // Push reference to user
-        await User.findByIdAndUpdate(req.user._id, { $push: { goals: goal._id } });
-
-        return res.status(201).json(goal);
+        res.json(goals);
     } catch (err) {
-        console.error('POST /goals error:', err);
-        return res.status(500).json({ message: 'Failed to create goal.' });
+        res.status(500).json({
+            message: err.message,
+        });
     }
 });
 
-// ─── UPDATE GOAL ──────────────────────────────────────────────────────────────
-// PUT /api/goals/:id
-router.put('/:id', async (req, res) => {
+/*
+|--------------------------------------------------------------------------
+| Create Goal
+|--------------------------------------------------------------------------
+*/
+
+router.post('/', isLoggedIn, async (req, res) => {
     try {
-        const goal = await Goal.findOne({ _id: req.params.id, user: req.user._id });
-        if (!goal) {
-            return res.status(404).json({ message: 'Goal not found.' });
-        }
+        const goal = await Goal.create({
+            ...req.body,
+            user: req.user._id,
+        });
 
-        const { name, targetAmount, currentAmount, targetDate, priority } = req.body;
-
-        if (name !== undefined) goal.name = name.trim();
-        if (targetAmount !== undefined) goal.targetAmount = Number(targetAmount);
-        if (currentAmount !== undefined) goal.currentAmount = Number(currentAmount);
-        if (targetDate !== undefined) goal.targetDate = new Date(targetDate);
-        if (priority !== undefined) goal.priority = priority;
-
-        await goal.save();
-        return res.status(200).json(goal);
+        res.status(201).json(goal);
     } catch (err) {
-        console.error('PUT /goals/:id error:', err);
-        return res.status(500).json({ message: 'Failed to update goal.' });
+        res.status(500).json({
+            message: err.message,
+        });
     }
 });
 
-// ─── DELETE GOAL ──────────────────────────────────────────────────────────────
-// DELETE /api/goals/:id
-router.delete('/:id', async (req, res) => {
+/*
+|--------------------------------------------------------------------------
+| Update Goal
+|--------------------------------------------------------------------------
+*/
+
+router.put('/:id', isLoggedIn, async (req, res) => {
     try {
-        const goal = await Goal.findOne({ _id: req.params.id, user: req.user._id });
-        if (!goal) {
-            return res.status(404).json({ message: 'Goal not found.' });
-        }
+        const goal = await Goal.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                user: req.user._id,
+            },
+            req.body,
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
 
-        // Remove reference from user
-        await User.findByIdAndUpdate(req.user._id, { $pull: { goals: goal._id } });
-
-        await goal.deleteOne();
-        return res.status(200).json({ message: 'Goal deleted successfully.', id: req.params.id });
+        res.json(goal);
     } catch (err) {
-        console.error('DELETE /goals/:id error:', err);
-        return res.status(500).json({ message: 'Failed to delete goal.' });
+        res.status(500).json({
+            message: err.message,
+        });
+    }
+});
+
+/*
+|--------------------------------------------------------------------------
+| Delete Goal
+|--------------------------------------------------------------------------
+*/
+
+router.delete('/:id', isLoggedIn, async (req, res) => {
+    try {
+        await Goal.findOneAndDelete({
+            _id: req.params.id,
+            user: req.user._id,
+        });
+
+        res.json({
+            success: true,
+        });
+    } catch (err) {
+        res.status(500).json({
+            message: err.message,
+        });
     }
 });
 

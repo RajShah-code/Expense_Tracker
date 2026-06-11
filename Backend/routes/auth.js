@@ -1,105 +1,130 @@
 const express = require('express');
 const passport = require('passport');
 const User = require('../models/user');
-const { ensureAuthenticated } = require('../middleware/auth');
 
 const router = express.Router();
 
-// ─── SIGN UP ──────────────────────────────────────────────────────────────────
-// POST /api/auth/signup
-// Registers a new user via passport-local-mongoose, then auto-logs them in.
-router.post('/signup', async (req, res) => {
-    const { username, email, password } = req.body;
+/*
+|--------------------------------------------------------------------------
+| Register
+|--------------------------------------------------------------------------
+*/
 
-    if (!username || !email || !password) {
-        return res.status(400).json({ message: 'Username, email, and password are required.' });
-    }
-
-    if (password.length < 8) {
-        return res.status(400).json({ message: 'Password must be at least 8 characters.' });
-    }
-
+router.post('/register', async (req, res) => {
     try {
-        const user = new User({ username: username.trim(), email: email.trim().toLowerCase() });
-        const registeredUser = await User.register(user, password);
+        const { email, password } = req.body;
 
-        // Auto-login after registration
-        req.logIn(registeredUser, (loginErr) => {
-            if (loginErr) {
-                console.error('Login after signup failed:', loginErr);
-                return res.status(500).json({ message: 'Login failed.' });
+        const existingUser = await User.findOne({ email });
+
+        if (existingUser) {
+            return res.status(400).json({
+                success: false,
+                message: 'User already exists',
+            });
+        }
+
+        const user = new User({
+            email,
+        });
+
+        const registeredUser = await User.register(
+            user,
+            password
+        );
+
+        req.login(registeredUser, (err) => {
+            if (err) {
+                return res.status(500).json({
+                    success: false,
+                    message: 'Registration successful but login failed',
+                });
             }
+
             return res.status(201).json({
-                message: 'Account created successfully.',
-                user: {
-                    id: registeredUser._id,
-                    username: registeredUser.username,
-                    email: registeredUser.email,
-                },
+                success: true,
+                user: registeredUser,
             });
         });
     } catch (err) {
-        return res.status(409).json({ message: err.message });
+        console.error(err);
+
+        res.status(500).json({
+            success: false,
+            message: err.message,
+        });
     }
 });
 
-// ─── LOG IN ───────────────────────────────────────────────────────────────────
-// POST /api/auth/login
+/*
+|--------------------------------------------------------------------------
+| Login
+|--------------------------------------------------------------------------
+*/
+
 router.post('/login', (req, res, next) => {
-    const { username, password } = req.body;
-
-    if (!username || !password) {
-        return res.status(400).json({ message: 'Username and password are required.' });
-    }
-
-    passport.authenticate('local', (err, user, info) => {
+    passport.authenticate('local', (err, user) => {
         if (err) {
-            return res.status(500).json({ message: 'Internal server error.' });
-        }
-        if (!user) {
-            return res.status(401).json({ message: info?.message || 'Invalid username or password.' });
+            return next(err);
         }
 
-        req.logIn(user, (loginErr) => {
-            if (loginErr) {
-                return res.status(500).json({ message: 'Login failed. Please try again.' });
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid credentials',
+            });
+        }
+
+        req.login(user, (err) => {
+            if (err) {
+                return next(err);
             }
-            return res.status(200).json({
-                message: 'Login successful.',
-                user: {
-                    id: user._id,
-                    username: user.username,
-                    email: user.email,
-                },
+
+            return res.json({
+                success: true,
+                user,
             });
         });
     })(req, res, next);
 });
 
-// ─── LOG OUT ──────────────────────────────────────────────────────────────────
-// POST /api/auth/logout
-router.post('/logout', ensureAuthenticated, (req, res) => {
+/*
+|--------------------------------------------------------------------------
+| Logout
+|--------------------------------------------------------------------------
+*/
+
+router.post('/logout', (req, res) => {
     req.logout((err) => {
         if (err) {
-            return res.status(500).json({ message: 'Logout failed.' });
+            return res.status(500).json({
+                success: false,
+                message: err.message,
+            });
         }
-        req.session.destroy(() => {
-            res.clearCookie('connect.sid');
-            return res.status(200).json({ message: 'Logged out successfully.' });
+
+        res.json({
+            success: true,
+            message: 'Logged out successfully',
         });
     });
 });
 
-// ─── SESSION CHECK ────────────────────────────────────────────────────────────
-// GET /api/auth/me
-// Returns the current authenticated user. Used by frontend to restore session on refresh.
-router.get('/me', ensureAuthenticated, (req, res) => {
-    return res.status(200).json({
-        user: {
-            id: req.user._id,
-            username: req.user.username,
-            email: req.user.email,
-        },
+/*
+|--------------------------------------------------------------------------
+| Current User
+|--------------------------------------------------------------------------
+*/
+
+router.get('/me', (req, res) => {
+    if (!req.isAuthenticated()) {
+        return res.status(401).json({
+            success: false,
+        });
+    }
+
+    res.json({
+        success: true,
+        user: req.user,
     });
 });
 
